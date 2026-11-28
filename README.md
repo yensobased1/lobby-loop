@@ -66,6 +66,14 @@ Keep Fortnite as the active window: it pauses when you tab out.
 
 📖 **Full setup, every phone command and troubleshooting: [GUIDE.md](GUIDE.md)**
 
+## 📱 Android (Fortnite mobile) · beta
+`lobby_loop_android.apk` runs the same squad-fill loop **on the phone**: it reads the screen on the phone itself (no internet needed), taps Play / Return to lobby / Claim / popups, waits for your squad, nudges the joystick so you aren't kicked, and sends alerts and screenshots to your Discord webhook.
+
+- **Needs a phone that can run Fortnite:** Android 10+, 64-bit, 4 GB RAM (Epic's minimum).
+- **Weak phone settings:** check every 5–8 s, reading size 540–640, Fortnite on lowest quality and 30 FPS.
+- **Setup:** install the APK, turn on *Lobby Loop taps* in Settings > Accessibility, allow background use, tap **Start**, share the screen, open Fortnite.
+- **Beta:** not tested on every phone yet. If it taps the wrong thing, send the Discord screenshot.
+
 ## 🛡️ Antivirus may flag it (false positive)
 **Windows Defender or other antivirus may detect `lobby_loop.exe` as a trojan** (for example *"This program is dangerous and executes commands from an attacker"*) and quarantine it. It's a false positive: Lobby Loop is open source, and every line of it is in this repo.
 
