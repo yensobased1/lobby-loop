@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Lets Lobby Loop tap buttons in Fortnite (Play, Return to lobby, Claim, popups) while you are away. It does not read your screen text through accessibility and sends nothing anywhere except your own Discord webhook.</string>
+</resources>

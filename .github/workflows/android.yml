@@ -1,0 +1,67 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Signing key (optional secret ANDROID_KEYSTORE_B64 + ANDROID_KEYSTORE_PASS)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/ll.jks"
+            echo "LL_KEYSTORE=$RUNNER_TEMP/ll.jks" >> "$GITHUB_ENV"
+            echo "LL_KEYSTORE_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            echo "LL_KEY_ALIAS=lobbyloop" >> "$GITHUB_ENV"
+            echo "Signing with the release key"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret: the APK is signed with a throwaway debug key, so each new APK needs an uninstall first"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Collect APK
+        run: |
+          f=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
+          test -n "$f"
+          cp "$f" lobby_loop_android.apk
+          ls -la lobby_loop_android.apk
+          sha256sum lobby_loop_android.apk | tee lobby_loop_android.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lobby-loop-android
+          path: |
+            lobby_loop_android.apk
+            lobby_loop_android.sha256
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" lobby_loop_android.apk --clobber
