@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop Zen
 ;@Ahk2Exe-SetDescription Lobby Loop Zen
-;@Ahk2Exe-SetVersion 8.1.3
+;@Ahk2Exe-SetVersion 8.1.4
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop Zen"
-VERSION := "8.1.3"
+VERSION := "8.1.4"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,13 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.4  (28 Nov 2026)",
+    "  * Treasure: gold-framed prize icons on the match recap no longer count as Pirate",
+    "    Shop Access (and no longer stop the run)",
+    "  * A find is counted once: the lobby's TREASURE FOUND! screen after a recap find",
+    "    isn't counted again",
+    "  * Recap finds send the full screenshot. Clip-app overlays (TOTAL CLIPS) are ignored",
+    "",
     "v8.1.3  (28 Nov 2026)",
     "  * Treasure: the match-recap card's gold background no longer counts as Pirate",
     "    Shop Access, and Discord gets the full screenshot instead of a close-up of",
@@ -5124,7 +5131,7 @@ WordList(text) {
 
 ; Season text that says "treasure" / "pirate" all the time but isn't a prize
 TreasureNoise(u) {
-    for w in ["TREASURE HUNTERS", "TREASURE HOURS", "TREASURE HUNT CHEST", "TREASURE MAP", "CAPTAIN", "EQUIP", "QUEST", "ITEM SHOP", "PLUNDER THE"]
+    for w in ["TREASURE HUNTERS", "TREASURE HOURS", "TREASURE HUNT CHEST", "TREASURE MAP", "CAPTAIN", "EQUIP", "QUEST", "ITEM SHOP", "PLUNDER THE", "TOTAL CLIPS", "YOUR LAST MATCH", "ITEMS COLLECTED", "MEDAL"]
         if InStr(u, w)
             return true
     return false
@@ -5149,7 +5156,7 @@ TreasureCategoryFor(u, banner) {
 }
 
 CheckTreasure(lines) {
-    static seen := Map(), recapMatch := -1
+    static seen := Map(), recapMatch := -1, lastRecapTick := 0
     W := MON_W, H := MON_H
     foundWords := WordList(S["TREASURE_FOUND_WORDS"])
     hits := []
@@ -5180,18 +5187,20 @@ CheckTreasure(lines) {
                 if (recapMatch = totalMatches)
                     continue                                    ; this match's recap was already counted
                 recapMatch := totalMatches
-                ic := RecapIcon(ln)
-                img := ic.path
-                if ic.gold {
-                    txt := "Pirate Shop Access (gold icon)"
-                    for c2 in TreasureCategories()
-                        if (c2.key = "token")
-                            cat := c2
-                    if (!IsObject(cat) || cat.key != "token")
-                        cat := {key: "token", name: "Pirate Shop Access", words: []}
-                } else {
-                    txt := "Treasure (icon on the match recap)"
+                lastRecapTick := A_TickCount
+                ; v8.1.4: every treasure icon on the recap has a gold frame, so the colour can't tell
+                ; Pirate Shop Access apart. Count it as treasure and send the full screenshot.
+                img := ""
+                txt := "Treasure (icon on the match recap)"
+            } else if (lastRecapTick && A_TickCount - lastRecapTick < 900000) {
+                ; the lobby's TREASURE FOUND! screen for the same find: don't count it twice
+                if !seen.Has("recapnote")
+                    seen["recapnote"] := 0
+                if (A_TickCount - seen["recapnote"] > 600000) {
+                    seen["recapnote"] := A_TickCount
+                    Log("Treasure screen in the lobby: already counted from the match recap")
                 }
+                continue
             }
         } else {
             txt := ln.text
