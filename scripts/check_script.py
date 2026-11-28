@@ -42,6 +42,21 @@ for name, params, body in re.findall(r"^(\w+)\(([^)]*)\)\s*\{\n(.*?)^\}", code, 
             if not re.search(r"^\s*static\b[^\n]*\b" + re.escape(a) + r"\b", body, re.M):
                 warnings.append(f"{name}() assigns global {a} without 'global {a}'")
 
+# ---- code right after a plain return (AutoHotkey shows an "unreachable" box that hangs) ----
+lines = s.split("\n")
+for i, ln in enumerate(lines):
+    m = re.match(r"^(\s*)return\s*(;.*)?$", ln)
+    if not m:
+        continue
+    ind = m.group(1)
+    for nxt in lines[i + 1:]:
+        if nxt.strip() == "" or nxt.strip().startswith(";"):
+            continue
+        if nxt.startswith(ind) and not nxt.startswith(ind + " ") and not nxt.startswith(ind + "\t") and ind != "" and \
+           not re.match(r"\s*(\}|case\b|default\b|else\b|catch\b|finally\b|\w+:$)", nxt, re.I):
+            errors.append(f"line {i + 2}: code after 'return' can never run: {nxt.strip()[:60]}")
+        break
+
 for w in warnings:
     print("warning:", w)
 for e in errors:

@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.1.6
+;@Ahk2Exe-SetVersion 8.1.7
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.1.6"
+VERSION := "8.1.7"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,9 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.7  (28 Nov 2026)",
+    "  * Same as v8.1.5 + v8.1.6 (their .exe builds got stuck and never shipped)",
+    "",
     "v8.1.6  (28 Nov 2026)",
     "  * After an update while Fortnite is open (or !update), What's new no longer",
     "    pops up over the game. It goes to Discord; tray > What's new still shows it",
@@ -6408,24 +6411,7 @@ UpdateTreasureWords(manual := false) {
 ; v7.7: stop after the match when you find something (so the prize is safe)
 ; ============================================================
 TreasureStopCheck(text, cat) {
-    global stopAfterFind
-    return                                              ; v8.1.5: setting removed, never stop after a find
-    rule := StrLower(String(S["TREASURE_STOP"]))
-    if (rule = "off" || !running || stopAfterFind != "")
-        return
-    if (rule = "token" && (!IsObject(cat) || cat.key != "token"))
-        return
-    stopAfterFind := text
-    if (gameState = "match" || gameState = "spectating") {
-        Log("Will stop after this match (found: " text ")")
-        Notify("🏴‍☠️ " Tx("Found it!"), Tx("Lobby Loop stops after this match ends, so the prize is safe."))
-        Discord("🏴‍☠️ Found **" text "**. Lobby Loop stops after this match ends (it won't leave early).")
-    } else {
-        Log("Found in the lobby: stopping after the claim (" text ")")
-        Notify("🏴‍☠️ " Tx("Found it!"), Tx("Lobby Loop stops now that the prize is claimed."))
-        Discord("🏴‍☠️ Found **" text "**. Stopping after it's claimed.")
-        SetTimer(() => StopIfFound("lobby"), -7000)      ; gives the lobby proof time to screenshot and claim
-    }
+    return                                              ; v8.1.5: "stop after finding" was removed
 }
 
 ; Called where Play Again would be clicked, and in the lobby. Returns true if it stopped.

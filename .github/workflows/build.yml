@@ -51,6 +51,7 @@ jobs:
           Write-Host "AutoHotkey: $ahk"; Write-Host "Ahk2Exe: $a2e"
 
       - name: Syntax check with real AutoHotkey
+        timeout-minutes: 3     # a warning box would wait forever
         shell: pwsh
         run: |
           foreach ($f in "lobby_loop.ahk", "lobby_loop_zen.ahk") {
