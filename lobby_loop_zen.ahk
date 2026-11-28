@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop Zen
 ;@Ahk2Exe-SetDescription Lobby Loop Zen
-;@Ahk2Exe-SetVersion 8.1.5
+;@Ahk2Exe-SetVersion 8.1.6
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop Zen"
-VERSION := "8.1.5"
+VERSION := "8.1.6"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,10 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.6  (28 Nov 2026)",
+    "  * After an update while Fortnite is open (or !update), What's new no longer",
+    "    pops up over the game. It goes to Discord; tray > What's new still shows it",
+    "",
     "v8.1.5  (28 Nov 2026)",
     "  * Removed 'Stop after the match when I find'. Lobby Loop keeps going after a find",
     "",
@@ -775,7 +779,10 @@ if !S["SETUP_DONE"] {
     StartWizard()
 } else if (IniRead(STATS_FILE, "Stats", "LastSeenVersion", "") != VERSION) {
     IniWrite(VERSION, STATS_FILE, "Stats", "LastSeenVersion")
-    ShowWhatsNew()
+    if (IniRead(STATS_FILE, "Stats", "ResumeAfterRestart", "") = "1" || WinExist(S["GAME_WINDOW"]))
+        SetTimer(WhatsNewToDiscord, -9000)          ; v8.1.6: updated while playing: no window over Fortnite
+    else
+        ShowWhatsNew()
 }
 if (S["AUTO_UPDATE"] && UpdateUrl() != "")
     SetTimer(() => CheckUpdate(true), -3000)
@@ -1024,6 +1031,23 @@ ShowShortcuts() {
     rows.Push(["", ""])
     rows.Push(["🖱️", Tx("Double-click the tray icon to start or stop"), true])
     ShowCard("⌨️ " Tx("Keyboard shortcuts"), rows, 10000, Tx("Change them in Settings > Hotkeys."), 90)
+}
+
+; The newest version's notes, sent to Discord instead of a window (tray > What's new still shows all)
+WhatsNewToDiscord() {
+    txt := "", started := false
+    for line in CHANGELOG {
+        if RegExMatch(line, "^v\d") {
+            if started
+                break
+            started := true
+        }
+        if started
+            txt .= line "`n"
+    }
+    Log("Updated to v" VERSION " (What's new sent to Discord, not shown over Fortnite)")
+    if (Trim(txt) != "" && DiscordReady())
+        Discord("📝 **" PlayerName() "** is on v" VERSION ". What's new:`n``````" Trim(txt, "`n") "``````")
 }
 
 ShowWhatsNew() {
