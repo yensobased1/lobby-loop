@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.1.4
+;@Ahk2Exe-SetVersion 8.1.5
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.1.4"
+VERSION := "8.1.5"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,9 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.5  (28 Nov 2026)",
+    "  * Removed 'Stop after the match when I find'. Lobby Loop keeps going after a find",
+    "",
     "v8.1.4  (28 Nov 2026)",
     "  * Treasure: gold-framed prize icons on the match recap no longer count as Pirate",
     "    Shop Access (and no longer stop the run)",
@@ -5839,11 +5842,6 @@ OpenSettings(startPage := 1) {
     add(UiText(g, "xs y+4 w300", Tx("Separate words with commas. Start a word with ! to count it without the banner."), "muted"))
     add(UiText(g, "xs+" COL2 " ys w300", Tx("Keep it safe"), "head"))
     lobbyNote("xs+" COL2 " y+2")
-    add(UiText(g, "xs+" COL2 " y+8 w300", Tx("Stop after the match when I find:")))
-    st := add(UiDDL(g, "xs+" COL2 " y+4 w300", [Tx("Never"), Tx("Pirate Shop Access"), Tx("Any treasure")]))
-    st.Choose(StrLower(S["TREASURE_STOP"]) = "token" ? 2 : StrLower(S["TREASURE_STOP"]) = "any" ? 3 : 1)
-    c["TREASURE_STOP"] := st
-    add(UiText(g, "xs+" COL2 " y+4 w300", Tx("Then it does your stop action (Settings > Play)."), "muted"))
     c["TREASURE_PROOF"] := addAll(UiCheck(g, "xs+" COL2 " y+12", Tx("Lobby proof: screenshot the prize screen, then click Claim"), S["TREASURE_PROOF"], 276))
     c["CLAIM_TOKEN"] := addAll(UiCheck(g, "xs+" COL2 " y+6", Tx("Claim Pirate Shop Access by itself (off: screenshot it and stop, you claim it)"), S["CLAIM_TOKEN"], 276))
     uw := add(UiButton(g, "xs+" COL2 " y+10 w300", "🌐 " Tx("Update the words now")))
@@ -6217,7 +6215,6 @@ SaveSettingsGui(g, c) {
     SetSetting("MODE_BUILD", ["any", "build", "zerobuild"][c["MODE_BUILD"].Value])
     SetSetting("MODE_FILL", ["any", "fill", "nofill"][c["MODE_FILL"].Value])
     SetSetting("MODE_ACTION", c["MODE_ACTION"].Value = 2 ? "ready" : "wait")
-    SetSetting("TREASURE_STOP", ["off", "token", "any"][c["TREASURE_STOP"].Value])
     SetSetting("LOBBY_AFTER_MATCH", c["LOBBY_AFTER_MATCH"].Value = 2 ? 1 : 0)
     if !S["FPS_SAVER"]
         FpsRestoreLater()
@@ -6388,6 +6385,7 @@ UpdateTreasureWords(manual := false) {
 ; ============================================================
 TreasureStopCheck(text, cat) {
     global stopAfterFind
+    return                                              ; v8.1.5: setting removed, never stop after a find
     rule := StrLower(String(S["TREASURE_STOP"]))
     if (rule = "off" || !running || stopAfterFind != "")
         return
@@ -6825,7 +6823,7 @@ WeekCount(name) => Integer(IniRead(STATS_FILE, "Week_" WeekKey(), name, 0))
 ; ============================================================
 OvernightPreset() => [["LOBBY_AFTER_MATCH", 1, "After a match: Return to lobby"], ["WAIT_FOR_SQUAD", 1, "Don't leave while teammates play"],
     ["WATCH_TREASURE", 1, "Watch for treasure"], ["TREASURE_ONLINE", 1, "Online treasure words"], ["TREASURE_PROOF", 1, "Lobby proof + Claim"],
-    ["TREASURE_STOP", "token", "Stop after finding Pirate Shop Access"], ["MODE_FILL", "fill", "Team Fill check: Fill"],
+    ["MODE_FILL", "fill", "Team Fill check: Fill"],
     ["WAKE_FROM_SLEEP", 1, "Wake from Sleep Mode"], ["KNOWN_POPUPS", 1, "Known popups"], ["CHECK_SERVERS", 1, "Server check + auto-resume"],
     ["LAUNCH_FORTNITE", 1, "Reopen Fortnite if it closes"], ["KEEP_AWAKE", 1, "Keep the PC awake"], ["FPS_SAVER", 1, "FPS saver (30 FPS)"],
     ["SPECTATE_IDLE", 1, "Stand still while spectating"], ["WEEKLY_RECAP", 1, "Weekly Discord recap"]]
@@ -7737,7 +7735,7 @@ PhoneSet(arg, authorId, who) {
         . "``!set after lobby`` / ``playagain``   ``!set limit 20``   ``!set restart 6`` (hours, 0 = off)`n"
         . "``!set volume 30``   ``!set mute on``   ``!set dim on``   ``!set fps on``   ``!set screen 2`` (0 = auto)`n"
         . "``!set nomatch 45`` (restart after N min without a match, 0 = off)   ``!set claimtoken off``   ``!set brguard on```n"
-    . "``!set treasure on``   ``!set stopfind token`` / ``any`` / ``off``   ``!set clip on``   ``!set fill on``   ``!set squadcheck on``   ``!set recap on``   ``!set remote on``"
+    . "``!set treasure on``   ``!set clip on``   ``!set fill on``   ``!set squadcheck on``   ``!set recap on``   ``!set remote on``"
     p := StrSplit(Trim(arg), " ", , 2)
     key := StrLower(p[1]), val := p.Length >= 2 ? Trim(p[2]) : ""
     if (key = "" || val = "") {
@@ -7781,11 +7779,7 @@ PhoneSet(arg, authorId, who) {
                 UpdateMonitor(true)
             return Discord(who "✅ " key " set to **" n "**")
         case "stopfind":
-            v := StrLower(val)
-            if !(v ~= "^(off|token|any)$")
-                return Discord(who "use ``!set stopfind token``, ``any`` or ``off``")
-            SetSetting("TREASURE_STOP", v)
-            return Discord(who "✅ stop when I find: **" (v = "off" ? "never" : v = "token" ? "Pirate Shop Access" : "any treasure") "**")
+            return Discord(who "Stop after finding was removed in v8.1.5. Lobby Loop keeps going after a find.")
         case "fill":
             o := onoff(val)
             if (o = "")
