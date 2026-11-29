@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.1.7
+;@Ahk2Exe-SetVersion 8.1.8
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.1.7"
+VERSION := "8.1.8"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,10 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.8  (29 Nov 2026)",
+    "  * News popups when Fortnite opens (like 'Out of Time - December 5') are closed:",
+    "    Lobby Loop now clicks Dismiss, Skip, Not now, Maybe later and No thanks",
+    "",
     "v8.1.7  (28 Nov 2026)",
     "  * Same as v8.1.5 + v8.1.6 (their .exe builds got stuck and never shipped)",
     "",
@@ -3963,7 +3967,8 @@ HandleScreenText(txt) {
 }
 
 IsClaimWord(u) {
-    for w in ["CONTINUE", "COLLECT", "CLAIM", "CLAIM ALL", "CLAIM REWARD", "CLAIM REWARDS", "COLLECT ALL", "ACCEPT", "OKAY", "GOT IT"]
+    for w in ["CONTINUE", "COLLECT", "CLAIM", "CLAIM ALL", "CLAIM REWARD", "CLAIM REWARDS", "COLLECT ALL", "ACCEPT", "OKAY", "GOT IT",
+              "DISMISS", "SKIP", "NOT NOW", "MAYBE LATER", "NO THANKS", "CLOSE NEWS"]   ; v8.1.8: news / event popups
         if (u = w)
             return true
     return false
