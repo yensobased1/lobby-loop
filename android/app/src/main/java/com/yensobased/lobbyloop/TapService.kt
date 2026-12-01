@@ -51,10 +51,17 @@ class TapService : AccessibilityService() {
         super.onDestroy()
     }
 
-    fun tap(x: Float, y: Float, holdMs: Long = 70) {
-        val path = Path().apply { moveTo(x, y) }
-        dispatchGesture(GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, holdMs)).build(), null, null)
+    fun tap(x: Float, y: Float, holdMs: Long = 140) {
+        // a 1-pixel move makes some games count it as a real finger press
+        val path = Path().apply { moveTo(x, y); lineTo(x + 1f, y + 1f) }
+        val ok = dispatchGesture(GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, holdMs)).build(),
+            object : GestureResultCallback() {
+                override fun onCancelled(g: GestureDescription?) {
+                    LoopService.addLog("Tap at ${x.toInt()},${y.toInt()} was cancelled by Android")
+                }
+            }, null)
+        if (!ok) LoopService.addLog("Android refused the tap (is Lobby Loop taps still on?)")
     }
 
     fun swipe(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long) {

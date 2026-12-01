@@ -126,10 +126,12 @@ class LoopService : Service(), Hands {
         val m = DisplayMetrics()
         @Suppress("DEPRECATION")
         getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(m)
-        realW = m.widthPixels; realH = m.heightPixels
+        // Fortnite always runs sideways, so capture sideways too, even if the phone is upright now.
+        // Otherwise the picture gets black bars and taps land in the wrong place.
+        realW = maxOf(m.widthPixels, m.heightPixels); realH = minOf(m.widthPixels, m.heightPixels)
         val target = prefs.captureWidth
         // shrink the long side to the chosen width: weak phones read small images much faster
-        val scale = target.toFloat() / maxOf(realW, realH)
+        val scale = target.toFloat() / realW
         capW = (realW * scale).toInt().coerceAtLeast(2) and 0x7FFFFFFE
         capH = (realH * scale).toInt().coerceAtLeast(2) and 0x7FFFFFFE
         reader?.close()
@@ -144,11 +146,11 @@ class LoopService : Service(), Hands {
         }
     }
 
-    private fun rotated(): Boolean {
+    private fun landscapeNow(): Boolean {
         val m = DisplayMetrics()
         @Suppress("DEPRECATION")
         getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(m)
-        return m.widthPixels != realW || m.heightPixels != realH
+        return m.widthPixels > m.heightPixels
     }
 
     private fun grab(): Bitmap? {
@@ -183,7 +185,7 @@ class LoopService : Service(), Hands {
             brain.notInFront(front)
             return
         }
-        if (rotated()) { setupCapture(); return }
+        if (!landscapeNow()) { status("Waiting: turn the phone sideways / open Fortnite"); return }
         val bmp = grab() ?: return
         lastFrame?.recycle()
         lastFrame = bmp

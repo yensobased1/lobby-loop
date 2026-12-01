@@ -62,9 +62,14 @@ class Brain(private val prefs: Prefs, private val hands: Hands) {
 
     /** A button: the line is the word, maybe with a little OCR junk around it. */
     private fun button(lines: List<Line>, words: List<String>): Line? {
-        for (w in words) for (l in lines)
-            if (l.norm == w || (l.norm.startsWith("$w ") && l.norm.length <= w.length + 3)
-                || (l.norm.endsWith(" $w") && l.norm.length <= w.length + 3)) return l
+        for (w in words) {
+            val hits = lines.filter { l ->
+                l.norm == w || (l.norm.startsWith("$w ") && l.norm.length <= w.length + 3)
+                    || (l.norm.endsWith(" $w") && l.norm.length <= w.length + 3)
+            }
+            // the real button has the biggest text (the PLAY tab label at the top is small)
+            if (hits.isNotEmpty()) return hits.maxBy { it.box.height() * 4 + it.box.width() / 4 }
+        }
         return null
     }
 
@@ -91,9 +96,15 @@ class Brain(private val prefs: Prefs, private val hands: Hands) {
         }
     }
 
+    private var lastSeenLog = 0L
+
     fun tick(lines: List<Line>, w: Int, h: Int) {
         notFrontSince = 0L
         val t = now()
+        if (t - lastSeenLog > 30_000) {
+            lastSeenLog = t
+            hands.log("Sees: " + lines.sortedByDescending { it.box.height() }.take(6).joinToString(" | ") { it.text })
+        }
 
         // ---- treasure banners (checked before anything gets tapped away)
         checkTreasure(lines)
