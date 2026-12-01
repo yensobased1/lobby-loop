@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop Zen
 ;@Ahk2Exe-SetDescription Lobby Loop Zen
-;@Ahk2Exe-SetVersion 8.1.8
+;@Ahk2Exe-SetVersion 8.1.9
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop Zen"
-VERSION := "8.1.8"
+VERSION := "8.1.9"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,10 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.1.9  (1 Dec 2026)",
+    "  * When Fortnite opens on the Discover page (banners, GO TO LOBBY at the bottom),",
+    "    Lobby Loop presses Esc to go to the lobby. It never clicks that page's PLAY",
+    "",
     "v8.1.8  (29 Nov 2026)",
     "  * News popups when Fortnite opens (like 'Out of Time - December 5') are closed:",
     "    Lobby Loop now clicks Dismiss, Skip, Not now, Maybe later and No thanks",
@@ -2381,6 +2385,7 @@ LoadTranslations() {
         "Card", "بطاقة",
         "Click reward buttons (Continue, Collect, Claim...)", "الضغط على أزرار المكافآت (Continue، Collect، Claim...)",
         "Clicked '{1}'", "تم الضغط على '{1}'",
+        "Going to the lobby (Esc)", "الذهاب إلى الردهة (Esc)",
         "Copied. Send it to a friend.", "تم النسخ. أرسله لصديق.",
         "Copy my code", "نسخ رمزي",
         "Cyan", "سماوي",
@@ -3948,6 +3953,8 @@ HandleScreenText(txt) {
         return
     if KnownPopup(lines, joined)
         return
+    if DiscoverScreen(joined)
+        return
     if (S["AUTO_CLAIM"] && gameState != "spectating" && A_TickCount - lastClaimTick > 10000) {
         for ln in lines {
             u := Trim(StrUpper(ln.text))
@@ -3964,6 +3971,26 @@ HandleScreenText(txt) {
             }
         }
     }
+}
+
+; v8.1.9: Fortnite sometimes opens on the Discover / home page (big banners, a yellow PLAY
+; that starts someone's island, "GO TO LOBBY" at the bottom). Never click that PLAY: press Esc.
+DiscoverScreen(joined) {
+    global lastProgress, clicks
+    static lastHit := 0
+    if !(InStr(joined, "GO TO LOBBY") && (InStr(joined, "CONTINUE PLAYING") || InStr(joined, "CUSTOM KEY")
+         || InStr(joined, "SHOP") || InStr(joined, "LOCKER")))
+        return false
+    if (A_TickCount - lastHit < 6000 || !running || !WinActive(S["GAME_WINDOW"]))
+        return true
+    lastHit := A_TickCount
+    ReleaseAll()
+    TapKey("Esc")
+    clicks += 1
+    lastProgress := A_TickCount
+    Log("Discover page open: pressed Esc to go to the lobby")
+    SetStatus("🏠 " Tx("Going to the lobby (Esc)"))
+    return true
 }
 
 IsClaimWord(u) {

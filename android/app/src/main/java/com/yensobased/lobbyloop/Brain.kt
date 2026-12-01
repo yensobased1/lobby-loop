@@ -150,6 +150,13 @@ class Brain(private val prefs: Prefs, private val hands: Hands) {
         }
         returnSeenSince = 0L
 
+        // ---- Discover / home page: its yellow PLAY starts someone's island, so go to the lobby instead
+        val goLobby = button(lines, listOf("GO TO LOBBY"))
+        if (goLobby != null) {
+            if (tapLine("golobby", goLobby, 5000)) hands.status("Discover page: going to the lobby")
+            return
+        }
+
         // ---- lobby
         val play = button(lines, lobbyWords)
         val queued = has(lines, queueWords)
