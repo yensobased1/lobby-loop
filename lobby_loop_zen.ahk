@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop Zen
 ;@Ahk2Exe-SetDescription Lobby Loop Zen
-;@Ahk2Exe-SetVersion 8.1.9
+;@Ahk2Exe-SetVersion 8.2.0
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop Zen"
-VERSION := "8.1.9"
+VERSION := "8.2.0"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,13 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.2.0  (2 Dec 2026)",
+    "  * News popups (like 'Final Treasure Hours'): Dismiss is found even when the",
+    "    screen reader misreads a letter, and if it's still open after ~8 s Lobby Loop",
+    "    presses Esc",
+    "  * The latest screen read is saved to lobby_loop_last_screen_read.txt for",
+    "    troubleshooting",
+    "",
     "v8.1.9  (1 Dec 2026)",
     "  * When Fortnite opens on the Discover page (banners, GO TO LOBBY at the bottom),",
     "    Lobby Loop presses Esc to go to the lobby. It never clicks that page's PLAY",
@@ -3930,6 +3937,10 @@ HandleScreenText(txt) {
             continue
         lines.Push({x: MON_X + Integer(p[1]), y: MON_Y + Integer(p[2]), w: Integer(p[3]), h: Integer(p[4]), text: Trim(p[5])})
     }
+    try {                                               ; v8.2.0: latest read, for troubleshooting
+        f := FileOpen(DATA_DIR "\" BASE "_last_screen_read.txt", "w", "UTF-8")
+        f.Write(FormatTime(, "HH:mm:ss") "`n" txt), f.Close()
+    }
     if (!running || !WinActive(S["GAME_WINDOW"]))       ; tabbed out while it was reading: ignore it
         return
     lines := DropOwnWindows(lines)                     ; status box, Settings, tips: never read our own text
@@ -3954,6 +3965,8 @@ HandleScreenText(txt) {
     if KnownPopup(lines, joined)
         return
     if DiscoverScreen(joined)
+        return
+    if NewsPopupEsc(lines, joined)
         return
     if (S["AUTO_CLAIM"] && gameState != "spectating" && A_TickCount - lastClaimTick > 10000) {
         for ln in lines {
@@ -3993,10 +4006,40 @@ DiscoverScreen(joined) {
     return true
 }
 
+; v8.2.0: screen-reading slips: l/1/| for I, 0 for O, 5 for S, plus stray dots and arrows
+OcrFix(u) {
+    u := Trim(StrUpper(u), " .,:;!•>»<«-_|'``" Chr(34))
+    for a, b in Map("L", "I", "1", "I", "|", "I", "0", "O", "5", "S", "$", "S")
+        u := StrReplace(u, a, b)
+    return RegExReplace(u, "\s+", " ")
+}
+
+; v8.2.0: news popup (DISMISS) that wasn't clicked within ~8 s: press Esc, which closes it too
+NewsPopupEsc(lines, joined) {
+    global lastProgress
+    static firstSeen := 0, lastEsc := 0
+    if !InStr(OcrFix(joined), "DISMISS") {
+        firstSeen := 0
+        return false
+    }
+    if !firstSeen
+        firstSeen := A_TickCount
+    if (A_TickCount - firstSeen < 8000 || A_TickCount - lastEsc < 6000 || !running || !WinActive(S["GAME_WINDOW"]))
+        return false                                    ; give the normal click a chance first
+    lastEsc := A_TickCount
+    ReleaseAll()
+    TapKey("Esc")
+    lastProgress := A_TickCount
+    Log("News popup still open: pressed Esc")
+    SetStatus("🧩 " Tx("Closed a Fortnite popup ({1})", "Esc"))
+    return true
+}
+
 IsClaimWord(u) {
+    u := OcrFix(u)
     for w in ["CONTINUE", "COLLECT", "CLAIM", "CLAIM ALL", "CLAIM REWARD", "CLAIM REWARDS", "COLLECT ALL", "ACCEPT", "OKAY", "GOT IT",
               "DISMISS", "SKIP", "NOT NOW", "MAYBE LATER", "NO THANKS", "CLOSE NEWS"]   ; v8.1.8: news / event popups
-        if (u = w)
+        if (u = OcrFix(w))
             return true
     return false
 }
