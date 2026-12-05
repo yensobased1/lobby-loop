@@ -2,7 +2,7 @@
 
 > [!CAUTION]
 > **Lobby Loop is discontinued from 6 December 2026 until further notice.**
-> There will be no new versions, fixes or support, and Fortnite updates may break it at any time. **v8.2.2** is the last release. The downloads stay up, but you use them at your own risk.
+> There will be no new versions, fixes or support, and Fortnite updates may break it at any time. **v8.2.3** is the last release. The downloads stay up, but you use them at your own risk.
 > Thanks to everyone who looped with us. 🔁
 
 <p align="center"><img src="assets/banner_farewell.png" width="100%" alt="Hope you got the loot: Pirate Shop Access, gold outfits, gold vehicles"></p>

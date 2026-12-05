@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop Zen
 ;@Ahk2Exe-SetDescription Lobby Loop Zen
-;@Ahk2Exe-SetVersion 8.2.2
+;@Ahk2Exe-SetVersion 8.2.3
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop Zen"
-VERSION := "8.2.2"
+VERSION := "8.2.3"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,10 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.2.3  (5 Dec 2026) - last version",
+    "  * Lobby Loop is discontinued from 6 December 2026 until further notice.",
+    "    No new versions, fixes or support. Thanks for looping, and hope you got the loot!",
+    "",
     "v8.2.2  (5 Dec 2026)",
     "  * !lobby mid-match: after Esc it opens the menu tab (the icon at the top right",
     "    of the Social panel), clicks Return to lobby and confirms",
@@ -802,6 +806,7 @@ Log("Loaded v" VERSION (A_IsCompiled ? " (exe)" : " (ahk)") ". Screen " MON_W "x
 if safeMode
     SetTimer(() => ShowCard("🛟 " Tx("Safe mode"), [["⚠️", Tx("Lobby Loop didn't close properly last time.")],
         ["•", Tx("Dim screen, mute, text reading, treasure watcher, reward clicks and live status are off until you restart it."), true]], 12000), -2500)
+SetTimer(DiscontinuedNotice, -12000)                ; v8.2.3: once, tell people the project has stopped
 if !S["SETUP_DONE"] {
     IniWrite(VERSION, STATS_FILE, "Stats", "LastSeenVersion")
     StartWizard()
@@ -1020,6 +1025,26 @@ SelfTest() {
 }
 
 ; A small card in the middle of the screen that doesn't take focus from the game
+; v8.2.3: Lobby Loop is discontinued from 6 December 2026 until further notice. Shown once per PC.
+DiscontinuedNotice() {
+    if (IniRead(STATS_FILE, "Stats", "DiscontinuedNotice", "") = "1")
+        return
+    IniWrite("1", STATS_FILE, "Stats", "DiscontinuedNotice")
+    Log("Notice: Lobby Loop is discontinued from 6 Dec 2026 until further notice")
+    if DiscordReady()
+        Discord("⏸️ **Lobby Loop is discontinued** from **6 December 2026** until further notice. "
+            . "No new versions, fixes or support, and Fortnite updates may break it at any time. "
+            . "v8.2.3 is the last version. Hope you got the loot 🏴‍☠️ GG, and thanks for looping!")
+    try TrayTip("No new versions or fixes from 6 December 2026. Hope you got the loot!", "Lobby Loop is discontinued", 1)
+    if !WinActive(S["GAME_WINDOW"])                 ; never pop up over the game
+        ShowCard("⏸️ Lobby Loop is discontinued", [
+            ["📅", "From 6 December 2026, until further notice"],
+            ["🛠️", "No new versions, fixes or support"],
+            ["⚠️", "Fortnite updates may break it at any time. Use it at your own risk"],
+            ["🏴‍☠️", "Hope you got the token, the gold skins and the cars. GG!"]],
+            25000, "github.com/yensobased1/lobby-loop")
+}
+
 ShowCard(heading, rows, ms, footer := "", col := 28) {
     g := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x08000000")
     g.BackColor := "15152B"

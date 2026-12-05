@@ -58,7 +58,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
   <text x="468" y="97" text-anchor="middle" font-family="{BODY}" font-size="15" font-weight="700" letter-spacing="2" fill="{RED}">PROJECT NOTICE</text>
   <text x="368" y="178" font-family="{TITLE}" font-size="68" font-weight="800" fill="{INK}" letter-spacing="1">Discontinued</text>
   <text x="370" y="222" font-family="{TITLE}" font-size="27" font-weight="600" fill="url(#hot)">From 6 December 2026 · until further notice</text>
-  <text x="370" y="266" font-family="{BODY}" font-size="19" fill="{MUTED}">No new versions, fixes or support. v8.2.2 is the last release.</text>
+  <text x="370" y="266" font-family="{BODY}" font-size="19" fill="{MUTED}">No new versions, fixes or support. v8.2.3 is the last release.</text>
   <text x="370" y="294" font-family="{BODY}" font-size="19" fill="{MUTED}">Thanks to everyone who looped with us.</text>
 </g>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="27" fill="none" stroke="#FFFFFF" stroke-opacity=".10" stroke-width="2"/>
