@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.2.1
+;@Ahk2Exe-SetVersion 8.2.2
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.2.1"
+VERSION := "8.2.2"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,10 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.2.2  (5 Dec 2026)",
+    "  * !lobby mid-match: after Esc it opens the menu tab (the icon at the top right",
+    "    of the Social panel), clicks Return to lobby and confirms",
+    "",
     "v8.2.1  (5 Dec 2026) - more phone commands",
     "  + !lobby (or !leave): leave the match and go back to the lobby, with a screenshot",
     "  + !esc: press Esc in Fortnite   !tap claim: click a button by its text",
@@ -6954,6 +6958,20 @@ ReturnToLobbyClick() {
         Sleep(1300)
         ln := findLine(labels)
         viaMenu := true
+        ; v8.2.2: mid-match, Esc opens the Social tab. Return to lobby is on the menu tab
+        ; (the ≡ icon at the top right of that panel; the gear next to it as a backup).
+        ; The panel scales with screen height and sits against the right edge.
+        if !IsObject(ln) {
+            k := MON_H / 1440
+            for dx in [323, 480] {
+                OwnMouse(), MouseMove(MON_X + MON_W - Round(dx * k), MON_Y + Round(95 * k), 5)
+                Sleep(150)
+                Click()
+                Sleep(1100)
+                if IsObject(ln := findLine(labels))
+                    break
+            }
+        }
     }
     if !IsObject(ln) {
         if viaMenu
