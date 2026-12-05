@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.2.3
+;@Ahk2Exe-SetVersion 8.2.4
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.2.3"
+VERSION := "8.2.4"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,7 +25,11 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
-    "v8.2.3  (5 Dec 2026) - last version",
+    "v8.2.4  (5 Dec 2026) - last version",
+    "  * Fixed: Fortnite's 'We want to hear from you!' survey no longer freezes the loop.",
+    "    Lobby Loop clicks Skip (or presses Esc), whatever your other settings (issue #2)",
+    "",
+    "v8.2.3  (5 Dec 2026)",
     "  * Lobby Loop is discontinued from 6 December 2026 until further notice.",
     "    No new versions, fixes or support. Thanks for looping, and hope you got the loot!",
     "",
@@ -1034,7 +1038,7 @@ DiscontinuedNotice() {
     if DiscordReady()
         Discord("⏸️ **Lobby Loop is discontinued** from **6 December 2026** until further notice. "
             . "No new versions, fixes or support, and Fortnite updates may break it at any time. "
-            . "v8.2.3 is the last version. Hope you got the loot 🏴‍☠️ GG, and thanks for looping!")
+            . "v8.2.4 is the last version. Hope you got the loot 🏴‍☠️ GG, and thanks for looping!")
     try TrayTip("No new versions or fixes from 6 December 2026. Hope you got the loot!", "Lobby Loop is discontinued", 1)
     if !WinActive(S["GAME_WINDOW"])                 ; never pop up over the game
         ShowCard("⏸️ Lobby Loop is discontinued", [
@@ -4106,6 +4110,8 @@ HandleScreenText(txt) {
         return
     if DiscoverScreen(joined)
         return
+    if SurveyScreen(lines, joined)
+        return
     if NewsPopupEsc(lines, joined)
         return
     if (S["AUTO_CLAIM"] && gameState != "spectating" && A_TickCount - lastClaimTick > 10000) {
@@ -4152,6 +4158,48 @@ OcrFix(u) {
     for a, b in Map("L", "I", "1", "I", "|", "I", "0", "O", "5", "S", "$", "S")
         u := StrReplace(u, a, b)
     return RegExReplace(u, "\s+", " ")
+}
+
+; v8.2.4 (issue #2): Fortnite's "WE WANT TO HEAR FROM YOU!" survey blocks everything until
+; it's answered or skipped. Click SKIP; its text is small, so if it can't be read, click where
+; SKIP sits (a bit left of centre, ~81% down); after that, Esc. Works whatever the other settings.
+SurveyScreen(lines, joined) {
+    global lastProgress, clicks
+    static tries := 0, lastTry := 0
+    f := OcrFix(joined)
+    if !(InStr(f, "HEAR FROM YOU") || (InStr(f, "SKIP") && InStr(f, "SUBMIT") && InStr(f, "FEEDBACK"))) {
+        tries := 0
+        return false
+    }
+    if (A_TickCount - lastTry < 4000 || !running || !WinActive(S["GAME_WINDOW"]))
+        return true
+    lastTry := A_TickCount, tries += 1
+    ReleaseAll()
+    skip := ""
+    for ln in lines
+        if (OcrFix(ln.text) = "SKIP")
+            skip := ln
+    if (IsObject(skip) && tries <= 3) {
+        OwnMouse(), MouseMove(skip.x + skip.w // 2, skip.y + skip.h // 2, 5)
+        how := "clicked Skip"
+    } else if (tries <= 4) {
+        OwnMouse(), MouseMove(MON_X + Round(MON_W * 0.44), MON_Y + Round(MON_H * 0.81), 5)
+        how := "clicked where Skip is"
+    } else {
+        TapKey("Esc")
+        how := "pressed Esc"
+        if (tries >= 7)
+            tries := 0
+    }
+    if (how != "pressed Esc") {
+        Sleep(150)
+        Click()
+    }
+    clicks += 1
+    lastProgress := A_TickCount
+    Log("Fortnite survey on screen: " how)
+    SetStatus("🧩 " Tx("Closed a Fortnite popup ({1})", "survey"))
+    return true
 }
 
 ; v8.2.0: news popup (DISMISS) that wasn't clicked within ~8 s: press Esc, which closes it too
