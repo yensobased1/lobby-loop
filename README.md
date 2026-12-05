@@ -1,3 +1,10 @@
+<p align="center"><img src="assets/banner_discontinued.png" width="100%" alt="Lobby Loop is discontinued from 6 December 2026 until further notice"></p>
+
+> [!CAUTION]
+> **Lobby Loop is discontinued from 6 December 2026 until further notice.**
+> There will be no new versions, fixes or support, and Fortnite updates may break it at any time. **v8.2.2** is the last release. The downloads stay up, but you use them at your own risk.
+> Thanks to everyone who looped with us. 🔁
+
 <p align="center"><img src="assets/banner_hero.png" width="100%" alt="Lobby Loop: your squad farms the chests, you bot"></p>
 
 <p align="center">
