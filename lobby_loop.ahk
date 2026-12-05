@@ -3,7 +3,7 @@
 #UseHook True
 ;@Ahk2Exe-SetName Lobby Loop
 ;@Ahk2Exe-SetDescription Lobby Loop
-;@Ahk2Exe-SetVersion 8.2.0
+;@Ahk2Exe-SetVersion 8.2.1
 ;@Ahk2Exe-SetCompanyName yensobased1
 ;@Ahk2Exe-SetCopyright Open source - github.com/yensobased1/lobby-loop
 ;@Ahk2Exe-SetLegalTrademarks Unofficial fan tool - not affiliated with Epic Games
@@ -17,7 +17,7 @@ CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 
 TITLE := "Lobby Loop"
-VERSION := "8.2.0"
+VERSION := "8.2.1"
 
 ; Auto-update link (the raw link to version.txt on GitHub). Can also be set in the settings file.
 UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/version.txt"
@@ -25,6 +25,12 @@ UPDATE_URL_DEFAULT := "https://raw.githubusercontent.com/yensobased1/lobby-loop/
 ICON_URL := "https://raw.githubusercontent.com/yensobased1/lobby-loop/main/lobby_loop_icon.png"
 
 CHANGELOG := [
+    "v8.2.1  (5 Dec 2026) - more phone commands",
+    "  + !lobby (or !leave): leave the match and go back to the lobby, with a screenshot",
+    "  + !esc: press Esc in Fortnite   !tap claim: click a button by its text",
+    "  + !today, !history 10, !pc (RAM, free disk, uptime), !wake (screen on)",
+    "  * !lobby and !tap need your Discord user ID in Settings > Phone control",
+    "",
     "v8.2.0  (2 Dec 2026)",
     "  * News popups (like 'Final Treasure Hours'): Dismiss is found even when the",
     "    screen reader misreads a letter, and if it's still open after ~8 s Lobby Loop",
@@ -3278,7 +3284,7 @@ HandleCommand(text, authorId := "") {
     cmd := StrLower(parts[1])
     target := parts.Length >= 2 ? Trim(parts[2]) : ""
     arg := ""
-    if (cmd = "timer" || cmd = "profile" || cmd = "watch" || cmd = "pause" || cmd = "mode" || cmd = "set") {   ; these take a value, not a PC name
+    if (cmd = "timer" || cmd = "profile" || cmd = "watch" || cmd = "pause" || cmd = "mode" || cmd = "set" || cmd = "tap" || cmd = "history") {   ; these take a value, not a PC name
         arg := target
         target := ""
     }
@@ -3287,7 +3293,7 @@ HandleCommand(text, authorId := "") {
     who := "**" PlayerName() "**: "
     Log("Discord command: " text)
     switch cmd {
-        case "help":
+        case "help", "commands":
             Discord(who "**commands**`n"
                 . "▶️ ``!start`` ``!stop`` ``!pause 15`` ``!resume`` ``!status`` ``!ping```n"
                 . "📸 ``!ss`` ``!watch 10`` / ``!watch off`` ``!live`` ``!panel`` ``!log```n"
@@ -3299,6 +3305,8 @@ HandleCommand(text, authorId := "") {
                 . "🏴‍☠️ ``!clip`` ``!read```n"
                 . "📱 ``!focus`` (Fortnite to the front) ``!keys`` (unstick keys) ``!remote on`` / ``off```n"
                 . "🛠️ ``!version`` ``!update`` ``!reload`` ``!restartgame`` ``!closegame`` ``!sleep`` ``!shutdown`` ``!cancel```n"
+                . "🏠 ``!lobby`` (leave the match, back to the lobby) ``!esc`` ``!tap claim`` (click a button by its text) ``!wake```n"
+                . "📆 ``!today`` ``!history 10`` ``!pc`` (RAM, disk, uptime)`n"
                 . "Add a name to target one PC, e.g. ``!stop zen``. Power commands need your user ID in Settings > Phone control.")
         case "timer":
             if (arg = "" || StrLower(arg) = "off" || arg = "0") {
@@ -3489,6 +3497,109 @@ HandleCommand(text, authorId := "") {
         case "servers":
             why := ServersDown()
             Discord(who (why != "" ? "🛑 Fortnite servers look down: **" why "**" : "✅ Fortnite servers look fine") " (status.epicgames.com)")
+        case "lobby", "leave", "tap":                   ; v8.2.1: these click in Fortnite, so they need your user ID too
+            if (Trim(String(S["DISCORD_ALLOWED_IDS"])) = "") {
+                Discord(who "for safety, ``!" cmd "`` only works after you add your Discord user ID in Settings > Phone control.")
+                return
+            }
+            if !WinExist(S["GAME_WINDOW"]) {
+                Discord(who "Fortnite isn't open.")
+                return
+            }
+            try WinActivate(S["GAME_WINDOW"])
+            Sleep(500)
+            if !WinActive(S["GAME_WINDOW"]) {
+                Discord(who "couldn't bring Fortnite to the front (is the PC locked?)")
+                return
+            }
+            if (cmd = "tap") {
+                want := OcrFix(arg)
+                if (want = "") {
+                    Discord(who "say which button, e.g. ``!tap claim`` or ``!tap return to lobby``. ``!read`` shows what's on screen.")
+                    return
+                }
+                hit := ""
+                for ln in OcrRegionSync(MON_X, MON_Y, MON_W, MON_H)
+                    if (OcrFix(ln.text) = want || (!IsObject(hit) && StrLen(want) >= 4 && InStr(OcrFix(ln.text), want)))
+                        hit := ln
+                if !IsObject(hit) {
+                    Discord(who "couldn't see **" arg "** on screen. ``!read`` shows what's there.")
+                    return
+                }
+                ReleaseAll()
+                OwnMouse(), MouseMove(hit.x + hit.w // 2, hit.y + hit.h // 2, 5)
+                Sleep(150)
+                Click()
+                Log("Phone: tapped '" hit.text "'")
+                Sleep(1500)
+                if !SendScreenshot(who "👆 clicked **" hit.text "**. Now:")
+                    Discord(who "👆 clicked **" hit.text "**")
+                return
+            }
+            Discord(who "🏠 going back to the lobby...")
+            ok := ReturnToLobbyClick()
+            Log("Phone: back to lobby " (ok ? "OK" : "failed"))
+            Sleep(2500)
+            msg := ok ? "🏠 left the match, back to the lobby" : "couldn't find Return to lobby / Leave match (Play Again is still there). ``!esc`` or ``!tap`` can help."
+            if !SendScreenshot(who msg ". Now:")
+                Discord(who msg)
+        case "esc":
+            if !WinExist(S["GAME_WINDOW"]) {
+                Discord(who "Fortnite isn't open.")
+                return
+            }
+            try WinActivate(S["GAME_WINDOW"])
+            Sleep(300)
+            ReleaseAll()
+            TapKey("Esc")
+            Sleep(1200)
+            if !SendScreenshot(who "⎋ pressed Esc. Now:")
+                Discord(who "⎋ pressed Esc")
+        case "wake":
+            MouseMove(1, 0, 0, "R"), MouseMove(-1, 0, 0, "R")
+            try DllCall("SetThreadExecutionState", "UInt", 0x80000003)
+            try SendMessage(0x0112, 0xF170, -1, , "Program Manager")      ; monitor on
+            Discord(who "☀️ woke the screen")
+        case "today":
+            day := FormatTime(, "yyyy-MM-dd"), m := 0, best := 0, xp := 0, mins := 0, tr := 0
+            for r in ReadCsvRows(MATCHES_FILE)
+                if (r.Length >= 3 && r[1] = day) {
+                    m += 1
+                    if (IsNumber(r[3]) && r[3] > 0 && (!best || r[3] < best))
+                        best := Integer(r[3])
+                    if (r.Length >= 4 && IsNumber(r[4]))
+                        xp += r[4]
+                }
+            for r in ReadCsvRows(HISTORY_FILE)
+                if (r.Length >= 4 && r[1] = day && IsNumber(r[4]))
+                    mins += r[4]
+            for r in ReadCsvRows(TREASURE_FILE)
+                if (r.Length >= 1 && SubStr(r[1], 1, 10) = day)
+                    tr += 1
+            Discord(who "📆 today: **" m "** matches, **" Floor(mins / 60) "h " Mod(Round(mins), 60) "m**"
+                . (best ? ", best #" best : "") (xp ? ", " FormatNumber(xp) " XP" : "") ", 🏴‍☠️ " tr)
+        case "history":
+            n := IsNumber(arg) ? Max(1, Min(15, Integer(arg))) : 5
+            rows := ReadCsvRows(MATCHES_FILE)
+            if !rows.Length {
+                Discord(who "no matches recorded yet.")
+                return
+            }
+            out := "🕑 last " Min(n, rows.Length) " matches:"
+            i := rows.Length
+            while (i >= 1 && i > rows.Length - n) {
+                r := rows[i]
+                out .= "`n• " r[1] " " r[2] (IsNumber(r[3]) && r[3] > 0 ? "  #" r[3] : "") (r.Length >= 4 && IsNumber(r[4]) && r[4] > 0 ? "  " FormatNumber(r[4]) " XP" : "")
+                i -= 1
+            }
+            Discord(who out)
+        case "pc":
+            mem := Buffer(64, 0), NumPut("UInt", 64, mem)
+            ram := DllCall("GlobalMemoryStatusEx", "Ptr", mem) ? NumGet(mem, 4, "UInt") : 0
+            free := 0
+            try free := Round(DriveGetSpaceFree(SubStr(A_WinDir, 1, 3)) / 1024, 1)
+            Discord(who "🖥️ RAM used **" ram "%** · free on " SubStr(A_WinDir, 1, 2) " **" free " GB** · PC on for " FormatDuration(A_TickCount)
+                . " · Fortnite " (WinExist(S["GAME_WINDOW"]) ? "open" : "closed"))
         case "cancel":
             if (pendingAction != "") {
                 ToggleRun()                                   ; cancels the countdown

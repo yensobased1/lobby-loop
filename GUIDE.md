@@ -182,6 +182,12 @@ Type `!set` alone to see the list.
 | `!update` | Install the newest version; it carries on running after |
 | `!reload` | Restart Lobby Loop; it carries on running after |
 | `!restartgame` / `!closegame` | Restart or close Fortnite |
+| `!lobby` (or `!leave`) | Leave the match and go back to the lobby, then send a screenshot (needs your user ID) |
+| `!esc` | Press Esc in Fortnite and send a screenshot |
+| `!tap claim` | Click a button by its text, e.g. `!tap return to lobby` (needs your user ID) |
+| `!today` / `!history 10` | Today's matches, time and treasure / your last 10 matches |
+| `!pc` | RAM used, free disk space, how long the PC has been on |
+| `!wake` | Turn the screen back on |
 | `!sleep` / `!shutdown` | Sleep or shut down the PC after 30 s (`!cancel` stops it) |
 
 ## 9. Remote play (Parsec / AnyDesk)
